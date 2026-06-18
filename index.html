@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MyDorm - 스마트 기숙사 공용 시설 예약 시스템</title>
+    <meta name="description" content="실시간으로 기숙사 세탁실, 학습실, 공용 주방 상태를 확인하고 스마트하게 예약하는 실시간 예약 대시보드 시스템입니다.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* Extra styling for Login/Signup switcher links */
+        .auth-toggle-link {
+            text-align: center;
+            margin-top: 1.25rem;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+        .auth-toggle-link a {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+        }
+        .auth-toggle-link a:hover {
+            color: var(--text-highlight);
+            text-shadow: 0 0 5px var(--primary-glow);
+        }
+        
+        /* Multiple concurrent booking cards styling */
+        .booking-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        .booking-card {
+            margin-bottom: 0px !important;
+        }
+    </style>
+</head>
+<body>
+    <!-- Background glow elements for rich glassmorphism background -->
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+    <div class="bg-glow bg-glow-3"></div>
+
+    <div class="app-container">
+        <!-- Navigation Bar -->
+        <header class="navbar">
+            <div class="nav-logo">
+                <i data-lucide="home" class="logo-icon"></i>
+                <span class="logo-text">MyDorm <span class="logo-sub">스마트 예약</span></span>
+            </div>
+            <div class="nav-user-panel" id="navUserPanel">
+                <span class="user-info-text" id="headerUserInfo">로그인이 필요합니다</span>
+                <button class="btn btn-primary" id="btnAuthAction" onclick="toggleAuthModal()">
+                    <i data-lucide="log-in" class="btn-icon"></i>인증하기
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <h1 class="visually-hidden">MyDorm 스마트 기숙사 생활 도우미</h1>
+
+            <!-- Hero Section -->
+            <section class="hero-section">
+                <div class="hero-content">
+                    <h2>스마트 기숙사 생활 도우미</h2>
+                    <p>세탁실, 학습실, 공용 주방을 실시간으로 예약하고 현황을 한눈에 파악하세요.</p>
+                </div>
+            </section>
+
+            <!-- Authentication Modal / View (Shown in main grid if not logged in) -->
+            <section class="auth-card-section" id="authSection">
+                <div class="glass-card auth-card" id="authCard">
+                    <!-- Login Form Form Container -->
+                    <div id="loginFormContainer">
+                        <div class="auth-card-header">
+                            <i data-lucide="shield-check" class="auth-icon"></i>
+                            <h3>학생 인증 (Login)</h3>
+                            <p>학번과 이름을 입력하여 본인 인증을 진행해 주세요.</p>
+                        </div>
+                        <form id="loginForm" class="auth-form" onsubmit="handleLogin(event)">
+                            <div class="form-group">
+                                <label for="studentIdInput">학번</label>
+                                <div class="input-wrapper">
+                                    <i data-lucide="hash" class="input-icon"></i>
+                                    <input type="text" id="studentIdInput" name="student_id" placeholder="예: 20260000" required>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="nameInput">이름</label>
+                                <div class="input-wrapper">
+                                    <i data-lucide="user" class="input-icon"></i>
+                                    <input type="text" id="nameInput" name="name" placeholder="예: 임현도" required>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-block btn-gradient" id="btnLoginSubmit">인증 완료</button>
+                        </form>
+                        <div class="auth-toggle-link">
+                            계정이 없으신가요? <a onclick="toggleAuthForm('signup')">회원가입 하기</a>
+                        </div>
+                        <div class="auth-hint">
+                            <p>💡 기등록 학번 예시: 20260000 (임현도), 20260001 (김철수)</p>
+                        </div>
+                    </div>
+
+                    <!-- Register (Sign Up) Form Container (Initially hidden) -->
+                    <div id="signupFormContainer" style="display: none;">
+                        <div class="auth-card-header">
+                            <i data-lucide="user-plus" class="auth-icon" style="color: var(--secondary); filter: drop-shadow(0 0 10px var(--secondary-glow));"></i>
+                            <h3>회원가입 (Sign Up)</h3>
+                            <p>학번과 이름을 등록하여 시스템 계정을 생성하세요.</p>
+                        </div>
+                        <form id="signupForm" class="auth-form" onsubmit="handleSignUp(event)">
+                            <div class="form-group">
+                                <label for="signupIdInput">학번</label>
+                                <div class="input-wrapper">
+                                    <i data-lucide="hash" class="input-icon"></i>
+                                    <input type="text" id="signupIdInput" placeholder="학번 입력 (예: 20261234)" required>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="signupNameInput">이름</label>
+                                <div class="input-wrapper">
+                                    <i data-lucide="user" class="input-icon"></i>
+                                    <input type="text" id="signupNameInput" placeholder="이름 입력 (예: 홍길동)" required>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-block btn-secondary" id="btnSignupSubmit">가입 완료</button>
+                        </form>
+                        <div class="auth-toggle-link">
+                            이미 가입하셨나요? <a onclick="toggleAuthForm('login')">로그인 하기</a>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Main Dashboard Grid (Initially hidden or shown as guest) -->
+            <div class="dashboard-grid" id="dashboardGrid">
+                
+                <!-- Left Column: Facilities Status -->
+                <div class="dashboard-left">
+                    <!-- Category Tabs -->
+                    <div class="category-tabs">
+                        <button class="tab-btn active" onclick="switchTab('laundry')" id="tab-laundry">
+                            <i data-lucide="washing-machine" class="tab-icon"></i>세탁실
+                        </button>
+                        <button class="tab-btn" onclick="switchTab('study')" id="tab-study">
+                            <i data-lucide="book-open" class="tab-icon"></i>학습실
+                        </button>
+                        <button class="tab-btn" onclick="switchTab('kitchen')" id="tab-kitchen">
+                            <i data-lucide="chef-hat" class="tab-icon"></i>공용 주방
+                        </button>
+                    </div>
+
+                    <!-- Facility Status Grid -->
+                    <section class="facility-grid-section">
+                        <h3 class="section-title">
+                            <i data-lucide="activity" class="title-icon"></i>
+                            실시간 상태 및 예약
+                        </h3>
+                        <div class="facility-grid" id="facilityGridContainer">
+                            <!-- Dynamically loaded cards go here -->
+                            <div class="loading-spinner"></div>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- Right Column: User Booking Info & Usage Stats -->
+                <div class="dashboard-right">
+                    
+                    <!-- My Active Reservations List -->
+                    <section class="user-booking-section" id="myBookingSection">
+                        <h3 class="section-title">
+                            <i data-lucide="clock" class="title-icon"></i>
+                            현재 예약 정보
+                        </h3>
+                        <div class="booking-list" id="myBookingListContainer">
+                            <!-- Dynamically populated booking cards -->
+                            <div class="glass-card booking-card empty" id="myBookingCard">
+                                <div class="booking-card-content">
+                                    <i data-lucide="calendar-range" class="empty-icon"></i>
+                                    <h4>현재 예약 정보</h4>
+                                    <p class="empty-text">이용 중인 시설이 없습니다. 왼쪽 기기 목록에서 예약할 수 있습니다.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Usage Stats (Page 9 PRD) -->
+                    <section class="usage-stats-section">
+                        <div class="glass-card stats-card">
+                            <h3>
+                                <i data-lucide="bar-chart-3" class="title-icon"></i>
+                                시설별 예상 이용률 분석
+                            </h3>
+                            <p class="stats-desc">*기숙사 거주 학생 100명 대상 설문 기반 예상 수치</p>
+                            <div class="stats-list" id="statsListContainer">
+                                <!-- Loaded dynamically -->
+                                <div class="loading-spinner"></div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>&copy; 2026 MyDorm. All Rights Reserved. 스마트 기숙사 서비스 기획 프로젝트</p>
+        </footer>
+    </div>
+
+    <!-- Alert Toast System -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>
